@@ -1,0 +1,23 @@
+{
+    "name": "PSDA Mobile",
+    "short_name": "PSDA Mobile",
+    "start_url": "/",
+    "background_color": "#090d16",
+    "theme_color": "#1d4ed8",
+    "display": "standalone",
+    "orientation": "portrait",
+    "icons": [
+        {
+            "src": "images/logo-psda.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "images/logo-psda.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any maskable"
+        }
+    ]
+}
