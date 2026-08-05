@@ -299,7 +299,7 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    devicePixelRatio: 2, // <--- TAMBAHKAN BARIS INI
+                    devicePixelRatio: 2,
                     plugins: {
                         legend: { position: 'top', labels: { boxWidth: 8, font: { size: 8, weight: 'bold' } } }
                     },
@@ -346,52 +346,50 @@
         }
 
         function switchView(target) {
-                const views = ['home', 'riwayat', 'profil'];
-                views.forEach(v => {
-                    const el = document.getElementById(`view-${v}`);
-                    const nav = document.getElementById(`nav-${v}`);
-                    if (v === target) {
-                        el.classList.remove('hidden');
-                        nav.classList.add('text-blue-600', 'font-bold');
-                        nav.classList.remove('text-slate-400', 'font-medium');
-                    } else {
-                        el.classList.add('hidden');
-                        nav.classList.remove('text-blue-600', 'font-bold');
-                        nav.classList.add('text-slate-400', 'font-medium');
-                    }
-                });
-            }
+            const views = ['home', 'riwayat', 'profil'];
+            views.forEach(v => {
+                const el = document.getElementById(`view-${v}`);
+                const nav = document.getElementById(`nav-${v}`);
+                if (v === target) {
+                    el.classList.remove('hidden');
+                    nav.classList.add('text-blue-600', 'font-bold');
+                    nav.classList.remove('text-slate-400', 'font-medium');
+                } else {
+                    el.classList.add('hidden');
+                    nav.classList.remove('text-blue-600', 'font-bold');
+                    nav.classList.add('text-slate-400', 'font-medium');
+                }
+            });
+        }
 
         function cekJadwal(kegiatan, hariIni) {
-                if (kegiatan === 'Apel' && hariIni !== 'Monday') {
-                    alert('Maaf, absen Apel hanya tersedia di hari Senin.');
-                    return;
-                }
-                if (kegiatan === 'Senam' && hariIni !== 'Wednesday') {
-                    alert('Maaf, absen Senam hanya tersedia di hari Rabu.');
-                    return;
-                }
-                pilihMode(kegiatan.toLowerCase());
+            if (kegiatan === 'Apel' && hariIni !== 'Monday') {
+                alert('Maaf, absen Apel hanya tersedia di hari Senin.');
+                return;
             }
+            if (kegiatan === 'Senam' && hariIni !== 'Wednesday') {
+                alert('Maaf, absen Senam hanya tersedia di hari Rabu.');
+                return;
+            }
+            pilihMode(kegiatan.toLowerCase());
+        }
 
         function hitungStatusApel(mode) {
             const sekarang = new Date();
-            const hari = sekarang.getDay(); // 1 = Senin, 3 = Rabu
+            const hari = sekarang.getDay(); 
             const jam = sekarang.getHours();
             const menit = sekarang.getMinutes();
             const totalMenit = (jam * 60) + menit;
 
-            // Batas Waktu
-            const batasApel = 8 * 60;   // 08:00 = 480 menit
-            const batasSenam = 9 * 60;  // 09:00 = 540 menit
+            const batasApel = 8 * 60;   
+            const batasSenam = 9 * 60;  
 
             if (mode === 'apel') {
-                if (hari !== 1) return "Terlambat: Bukan hari Apel"; // Hanya Senin
+                if (hari !== 1) return "Terlambat: Bukan hari Apel"; 
                 return (totalMenit <= batasApel) ? "Tepat Waktu" : "Terlambat";
             } 
-            
             else if (mode === 'senam') {
-                if (hari !== 3) return "Terlambat: Bukan hari Senam"; // Hanya Rabu
+                if (hari !== 3) return "Terlambat: Bukan hari Senam"; 
                 return (totalMenit <= batasSenam) ? "Tepat Waktu" : "Terlambat";
             }
 
@@ -399,14 +397,11 @@
         }
 
         function pilihMode(mode) {
-            // 1. Simpan ke hidden input
             document.getElementById('input-status-apel').value = (mode === 'senam') ? 'Senam' : 'Apel';
             
-            // Pastikan hitungStatusApel mengembalikan nilai yang valid (misal: 'Tepat Waktu')
             let statusAbsen = hitungStatusApel(mode); 
             document.getElementById('input-jenis-absen').value = statusAbsen;
 
-            // 2. Update UI (ini sudah bagus, jangan diubah)
             document.getElementById('tab-apel').className = (mode === 'apel') ? 
                 "flex-1 py-2 text-[11px] font-bold rounded-lg bg-white shadow-sm transition-all text-blue-700" : 
                 "flex-1 py-2 text-[11px] font-bold rounded-lg transition-all text-slate-500";
@@ -414,218 +409,330 @@
             document.getElementById('tab-senam').className = (mode === 'senam') ? 
                 "flex-1 py-2 text-[11px] font-bold rounded-lg bg-white shadow-sm transition-all text-blue-700" : 
                 "flex-1 py-2 text-[11px] font-bold rounded-lg transition-all text-slate-500";
-
-            // 3. Tambahkan pengecekan sebelum submit
-            if (document.getElementById('input-status-apel').value && document.getElementById('input-jenis-absen').value) {
-                console.log("Submitting with:", mode, statusAbsen); // Debug di console browser (F12)
-                document.getElementById('form-absen').submit();
-            } else {
-                alert("Data absen belum lengkap!");
-            }
         }
         
+    document.addEventListener("DOMContentLoaded", function() {
+        switchView('home');
+        initChart(); 
 
-        document.addEventListener("DOMContentLoaded", function() {
-            switchView('home');
-            initChart(); 
+        const video = document.getElementById('webcam');
+        const loadingStatus = document.getElementById('status-loading');
+        const blockerElement = document.getElementById('geo-time-blocker');
+        const blockerMessage = document.getElementById('blocker-message');
+        const blockerIconContainer = document.getElementById('blocker-icon-container');
+        
+        const btnApel = document.getElementById('btn-absen-apel');
+        const btnSenam = document.getElementById('btn-absen-senam');
+        const formAbsen = document.getElementById('form-absen');
 
-            const video = document.getElementById('webcam');
-            const loadingStatus = document.getElementById('status-loading');
-            const blockerElement = document.getElementById('geo-time-blocker');
-            const blockerMessage = document.getElementById('blocker-message');
-            const blockerIconContainer = document.getElementById('blocker-icon-container');
+        let faceMatcher = null;
+        let absenTembak = false; 
+        let isCameraActive = false;
+        let isFaceRecognized = false; 
+
+        const PSDA_LAT = -2.975706;  
+        const PSDA_LNG = 104.749197; 
+        const MAKS_RADIUS_METER = 50000; 
+
+        const svgIcons = {
+            location: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-8 h-8 text-rose-500"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25s-7.5-4.108-7.5-11.25a7.5 7.5 0 1 1 15 0Z" /></svg>`,
+            lock: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-8 h-8 text-rose-500"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>`
+        };
+
+        function hitungJarakMeter(lat1, lon1, lat2, lon2) {
+            const R = 6371e3; 
+            const phi1 = lat1 * Math.PI / 180;
+            const phi2 = lat2 * Math.PI / 180;
+            const deltaPhi = (lat2 - lat1) * Math.PI / 180;
+            const deltaLambda = (lon2 - lon1) * Math.PI / 180;
+
+            const a = Math.sin(deltaPhi / 2) * Math.sin(deltaPhi / 2) +
+                      Math.cos(phi1) * Math.cos(phi2) *
+                      Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            return R * c; 
+        }
+
+        function kunciAplikasi(judul, deskripsi, iconKey) {
+            blockerIconContainer.innerHTML = svgIcons[iconKey] || svgIcons.lock;
+            blockerIconContainer.className = "mb-3 bg-rose-500/10 p-3 rounded-full";
             
-            let faceMatcher = null;
-            let absenTembak = false; 
-
-            const PSDA_LAT = -2.975706;  
-            const PSDA_LNG = 104.749197; 
-            const MAKS_RADIUS_METER = 130; 
-
-            const svgIcons = {
-                location: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-8 h-8 text-rose-500"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25s-7.5-4.108-7.5-11.25a7.5 7.5 0 1 1 15 0Z" /></svg>`,
-                lock: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-8 h-8 text-rose-500"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" /></svg>`
-            };
-
-            function hitungJarakMeter(lat1, lon1, lat2, lon2) {
-                const R = 6371e3; 
-                const phi1 = lat1 * Math.PI/180;
-                const phi2 = lat2 * Math.PI/180;
-                const deltaPhi = (lat2-lat1) * Math.PI/180;
-                const deltaLambda = (lon2-lon1) * Math.PI/180;
-
-                const a = Math.sin(deltaPhi/2) * Math.sin(deltaPhi/2) +
-                          Math.cos(phi1) * Math.cos(phi2) *
-                          Math.sin(deltaLambda/2) * Math.sin(deltaLambda/2);
-                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-                return R * c; 
+            blockerMessage.innerHTML = `<span class="text-sm font-extrabold text-white tracking-wide uppercase">${judul}</span><br><span class="text-[11px] text-slate-400 mt-2 block font-normal leading-normal">${deskripsi}</span>`;
+            blockerElement.classList.remove('hidden');
+            loadingStatus.innerText = "Akses Dikunci";
+            loadingStatus.className = "text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full";
+            
+            if (video.srcObject) {
+                video.srcObject.getTracks().forEach(track => track.stop());
             }
+        }
 
-            function kunciAplikasi(judul, deskripsi, iconKey) {
-                blockerIconContainer.innerHTML = svgIcons[iconKey] || svgIcons.lock;
-                blockerIconContainer.className = "mb-3 bg-rose-500/10 p-3 rounded-full";
-                
-                blockerMessage.innerHTML = `<span class="text-sm font-extrabold text-white tracking-wide uppercase">${judul}</span><br><span class="text-[11px] text-slate-400 mt-2 block font-normal leading-normal">${deskripsi}</span>`;
-                blockerElement.classList.remove('hidden');
-                loadingStatus.innerText = "Akses Dikunci";
-                loadingStatus.className = "text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full";
-                
-                if (video.srcObject) {
-                    video.srcObject.getTracks().forEach(track => track.stop());
-                }
-            }
+        function inisialisasiAbsen() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        const userLat = position.coords.latitude;
+                        const userLng = position.coords.longitude;
 
-            function inisialisasiAbsen() {
-                if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(
-                        (position) => {
-                            const userLat = position.coords.latitude;
-                            const userLng = position.coords.longitude;
+                        document.getElementById('input-lat').value = userLat;
+                        document.getElementById('input-lng').value = userLng;
 
-                            document.getElementById('input-lat').value = userLat;
-                            document.getElementById('input-lng').value = userLng;
+                        const jarak = hitungJarakMeter(userLat, userLng, PSDA_LAT, PSDA_LNG);
 
-                            const jarak = hitungJarakMeter(userLat, userLng, PSDA_LAT, PSDA_LNG);
-
-                            if (jarak > MAKS_RADIUS_METER) {
-                                kunciAplikasi("DI LUAR AREA KANTOR", `Anda terdeteksi berada sekitar ${jarak.toFixed(0)} meter di luar area koordinat Dinas PSDA.`, 'location');
-                            } else {
-                                startVideo();
-                            }
-                        },
-                        (error) => {
-                            kunciAplikasi("GPS TIDAK TERDETEKSI", "Gagal mengunci lokasi. Pastikan GPS perangkat Anda aktif dan izin lokasi browser telah diberikan.", 'location');
-                        },
-                        { 
-                            enableHighAccuracy: true, 
-                            timeout: 10000,
-                            maximumAge: 0
+                        if (jarak > MAKS_RADIUS_METER) {
+                            kunciAplikasi("DI LUAR AREA KANTOR", `Anda terdeteksi berada sekitar ${jarak.toFixed(0)} meter di luar area koordinat Dinas PSDA.`, 'location');
+                        } else {
+                            loadingStatus.innerText = "SIAP ABSEN";
+                            loadingStatus.className = "text-[10px] font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full";
                         }
-                    );
-                } else {
-                    kunciAplikasi("FITUR TIDAK DIDUKUNG", "Browser perangkat Anda tidak mendukung pelacakan Geolocation.", 'lock');
-                }
+                    },
+                    (error) => {
+                        kunciAplikasi("GPS TIDAK TERDETEKSI", "Gagal mengunci lokasi. Pastikan GPS perangkat Anda aktif dan izin lokasi browser telah diberikan.", 'location');
+                    },
+                    { 
+                        enableHighAccuracy: true, 
+                        timeout: 10000,
+                        maximumAge: 0
+                    }
+                );
+            } else {
+                kunciAplikasi("FITUR TIDAK DIDUKUNG", "Browser perangkat Anda tidak mendukung pelacakan Geolocation.", 'lock');
+            }
+        }
+
+        // Panggil startVideo() otomatis di sini agar kamera langsung aktif sejak halaman dibuka
+        startVideo();
+
+        // Fungsi startVideo yang disempurnakan agar tidak hitam
+        function startVideo(callback) {
+            if (isCameraActive) {
+                if (callback) callback();
+                return;
             }
 
-            function startVideo() {
-                navigator.mediaDevices.getUserMedia({ 
-                    video: { 
-                        width: { ideal: 480 }, 
-                        height: { ideal: 640 },
-                        facingMode: "user" 
-                    } 
-                })
-                .then(stream => {
-                    video.srcObject = stream;
+            loadingStatus.innerText = "Membuka Kamera...";
+            loadingStatus.className = "text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full";
+
+            navigator.mediaDevices.getUserMedia({ 
+                video: { width: 640, height: 480 },
+                audio: false 
+            })
+            .then(stream => {
+                video.srcObject = stream;
+                video.muted = true;
+                video.playsInline = true;
+                
+                // Memastikan video benar-benar di-play agar stream tertampil
+                video.play().then(() => {
+                    isCameraActive = true;
                     loadingStatus.innerText = "Memuat Model...";
                     loadModels();
-                })
-                .catch(err => {
-                    loadingStatus.innerText = "Kamera Terblokir";
-                    loadingStatus.className = "text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full";
-                });
-            }
-
-            function loadModels() {
-                Promise.all([
-                    faceapi.nets.ssdMobilenetv1.loadFromUri('/models'),
-                    faceapi.nets.faceLandmark68Net.loadFromUri('/models'),
-                    faceapi.nets.faceRecognitionNet.loadFromUri('/models')
-                ]).then(() => {
-                    loadingStatus.innerText = "Verifikasi Database...";
-                    initFaceMatcher();
+                    if (callback) callback();
                 }).catch(err => {
-                    loadingStatus.innerText = "Gagal AI";
+                    console.error("Gagal play video:", err);
                 });
-            }
+            })
+            .catch(err => {
+                console.error("Gagal akses kamera:", err);
+                loadingStatus.innerText = "Kamera Terblokir";
+                loadingStatus.className = "text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full";
+            });
+        }
 
-            async function initFaceMatcher() {
-                const label = "{{ Auth::user()->name }}"; 
+        // Event listener saat tombol Absen Apel ditekan (dengan Jeda 10 Menit)
+        if (btnApel) {
+            btnApel.addEventListener('click', function(e) {
+                e.preventDefault();
                 
-                // Daftar ekstensi yang akan dicoba secara berurutan
-                const extensions = ['jpeg', 'jpg'];
-                let img = null;
+                // Cek Jeda Waktu 10 Menit
+                const keyWaktu = 'Apel';
+                const waktuTerakhir = localStorage.getItem(`last_absen_${keyWaktu}`);
+                const sekarang = new Date().getTime();
+                const batasJedaMs = 10 * 60 * 1000; // 10 Menit
 
-                try {
-                    for (let ext of extensions) {
-                        try {
-                            const fileTarget = `/dataset/${label}.${ext}`;
-                            img = await faceapi.fetchImage(fileTarget);
-                            break; // Jika berhasil ditemukan dan di-load, hentikan perulangan
-                        } catch (e) {
-                            // Lanjut coba ekstensi berikutnya jika gagal
-                        }
-                    }
-
-                    if (!img) {
-                        loadingStatus.innerText = "Dataset Kosong / Foto Tidak Ditemukan";
-                        loadingStatus.className = "text-[10px] font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full";
-                        return;
-                    }
-
-                    const detections = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
-                    
-                    if (!detections) {
-                        loadingStatus.innerText = "Dataset Buram";
-                        return;
-                    }
-
-                    const labeledFaceDescriptors = new faceapi.LabeledFaceDescriptors(label, [detections.descriptor]);
-                    faceMatcher = new faceapi.FaceMatcher(labeledFaceDescriptors, 0.55);
-
-                    loadingStatus.innerText = "SCAN READY";
-                    loadingStatus.className = "text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full";
-                } catch (error) {
-                    loadingStatus.innerText = "Gagal Memuat Dataset";
-                    loadingStatus.className = "text-[10px] font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full";
+                if (waktuTerakhir && (sekarang - parseInt(waktuTerakhir) < batasJedaMs)) {
+                    const sisaMenit = Math.ceil((batasJedaMs - (sekarang - parseInt(waktuTerakhir))) / (60 * 1000));
+                    alert(`Mohon tunggu ${sisaMenit} menit lagi sebelum melakukan Absen Apel kembali.`);
+                    return;
                 }
+
+                pilihMode('apel');
+
+                if (!isCameraActive) {
+                    alert("Kamera sedang disiapkan, mohon tunggu sebentar.");
+                    startVideo();
+                } else if (!isFaceRecognized) {
+                    alert("Wajah belum dikenali! Mohon posisikan wajah Anda di depan kamera sampai nama Anda terdeteksi.");
+                } else {
+                    localStorage.setItem(`last_absen_${keyWaktu}`, sekarang);
+                    if (formAbsen) formAbsen.submit();
+                }
+            });
+        }
+
+        // Event listener saat tombol Absen Senam ditekan (dengan Jeda 10 Menit)
+        if (btnSenam) {
+            btnSenam.addEventListener('click', function(e) {
+                e.preventDefault();
+
+                // Cek Jeda Waktu 10 Menit
+                const keyWaktu = 'Senam';
+                const waktuTerakhir = localStorage.getItem(`last_absen_${keyWaktu}`);
+                const sekarang = new Date().getTime();
+                const batasJedaMs = 10 * 60 * 1000; // 10 Menit
+
+                if (waktuTerakhir && (sekarang - parseInt(waktuTerakhir) < batasJedaMs)) {
+                    const sisaMenit = Math.ceil((batasJedaMs - (sekarang - parseInt(waktuTerakhir))) / (60 * 1000));
+                    alert(`Mohon tunggu ${sisaMenit} menit lagi sebelum melakukan Absen Senam kembali.`);
+                    return;
+                }
+
+                pilihMode('senam');
+
+                if (!isCameraActive) {
+                    alert("Kamera sedang disiapkan, mohon tunggu sebentar.");
+                    startVideo();
+                } else if (!isFaceRecognized) {
+                    alert("Wajah belum dikenali! Mohon posisikan wajah Anda di depan kamera sampai nama Anda terdeteksi.");
+                } else {
+                    localStorage.setItem(`last_absen_${keyWaktu}`, sekarang);
+                    if (formAbsen) formAbsen.submit();
+                }
+            });
+        }
+
+        function loadModels() {
+            Promise.all([
+                faceapi.nets.ssdMobilenetv1.loadFromUri('/models'),
+                faceapi.nets.faceLandmark68Net.loadFromUri('/models'),
+                faceapi.nets.faceRecognitionNet.loadFromUri('/models')
+            ]).then(() => {
+                loadingStatus.innerText = "Verifikasi Database...";
+                initFaceMatcher();
+            }).catch(err => {
+                loadingStatus.innerText = "Gagal AI";
+            });
+        }
+
+        async function initFaceMatcher() {
+            const label = "{{ Auth::user()->name }}"; 
+            const extensions = ['jpeg', 'jpg'];
+            let img = null;
+
+            try {
+                for (let ext of extensions) {
+                    try {
+                        const fileTarget = `/dataset/${label}.${ext}`;
+                        img = await faceapi.fetchImage(fileTarget);
+                        break; 
+                    } catch (e) {
+                        // Lanjut ekstensi berikutnya jika gagal
+                    }
+                }
+
+                if (!img) {
+                    loadingStatus.innerText = "Dataset Kosong / Foto Tidak Ditemukan";
+                    loadingStatus.className = "text-[10px] font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full";
+                    return;
+                }
+
+                const detections = await faceapi.detectSingleFace(img).withFaceLandmarks().withFaceDescriptor();
+                
+                if (!detections) {
+                    loadingStatus.innerText = "Dataset Buram";
+                    return;
+                }
+
+                const labeledFaceDescriptors = new faceapi.LabeledFaceDescriptors(label, [detections.descriptor]);
+                faceMatcher = new faceapi.FaceMatcher(labeledFaceDescriptors, 0.55);
+
+                loadingStatus.innerText = "SCAN READY";
+                loadingStatus.className = "text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full";
+            } catch (error) {
+                loadingStatus.innerText = "Gagal Memuat Dataset";
+                loadingStatus.className = "text-[10px] font-bold text-rose-500 bg-rose-50 px-2 py-0.5 rounded-full";
             }
+        }
 
         video.addEventListener('play', () => {
             const canvas = document.getElementById('overlay');
+            
+            // Set ukuran internal canvas sama persis dengan ukuran render tampilan CSS video
+            canvas.width = video.clientWidth;
+            canvas.height = video.clientHeight;
+
             const displaySize = { width: video.clientWidth, height: video.clientHeight };
             faceapi.matchDimensions(canvas, displaySize);
 
-            setInterval(async () => {
-                if (absenTembak) return;
+            const intervalId = setInterval(async () => {
+                // Jika sudah absen atau wajah sudah dikenali, bersihkan canvas dan hentikan interval agar tidak nge-freeze
+                if (absenTembak || isFaceRecognized) {
+                    const ctx = canvas.getContext('2d');
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    clearInterval(intervalId);
+                    return;
+                }
 
                 const detections = await faceapi.detectAllFaces(video).withFaceLandmarks().withFaceDescriptors();
                 const resizedDetections = faceapi.resizeResults(detections, displaySize);
                 
-                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-                if (faceMatcher && resizedDetections.length > 0 && !absenTembak) {
+                if (faceMatcher && resizedDetections.length > 0) {
                     const results = resizedDetections.map(d => faceMatcher.findBestMatch(d.descriptor));
                     
                     results.forEach((result, i) => {
-                        const box = resizedDetections[i].detection.box;
-                        const drawBox = new faceapi.draw.DrawBox(box, { label: result.toString() });
-                        drawBox.draw(canvas);
+                        const rawBox = resizedDetections[i].detection.box;
+                        
+                        // Gunakan lebar wajah sebagai patokan ukuran agar bentuknya persegi sempurna
+                        const size = rawBox.width * 2; 
 
-                        // Diubah agar mendeteksi wajah siapa saja yang dikenali (tidak hanya satu nama)
-                        if (result.label !== "unknown" && !absenTembak) {
-                            absenTembak = true; 
+                        const box = {
+                            x: rawBox.x - (rawBox.width * 0.6),
+                            y: rawBox.y - (rawBox.height * 0.02), 
+                            width: size,
+                            height: size 
+                        };
 
-                            const statusKehadiran = hitungStatusApel();
+                        // Gambar kotak manual bentuk persegi
+                        ctx.strokeStyle = '#4cd64a';
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(box.x, box.y, box.width, box.height);
+
+                        ctx.fillStyle = '#6eda6e';
+                        ctx.fillRect(box.x, box.y - 27, box.width, 27);
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '14px sans-serif';
+                        ctx.fillText(result.toString(), box.x + 6, box.y - 7);
+                        
+                        const labelStr = result.label ? result.label.toString() : "";
+
+                        if (labelStr !== "unknown" && !labelStr.toLowerCase().includes("unknown")) {
+                            isFaceRecognized = true;
+
+                            const activeMode = document.getElementById('input-status-apel').value.toLowerCase().includes('senam') ? 'senam' : 'apel';
+                            const statusKehadiran = typeof hitungStatusApel === 'function' ? hitungStatusApel(activeMode) : "Tepat Waktu";
         
-                            // Masukkan status kehadiran ke input status
-                            const inputStatus = document.getElementById('input-status-apel');
+                            const inputStatus = document.getElementById('input-jenis-absen');
                             if (inputStatus) {
                                 inputStatus.value = statusKehadiran;
                             }
 
-                            // Update Tampilan UI Box Status
                             loadingStatus.innerHTML = statusKehadiran;
-                            loadingStatus.className = statusKehadiran === "Ikut Senam Pagi" || statusKehadiran === "Tepat Waktu"
+                            loadingStatus.className = statusKehadiran.includes("Tepat Waktu") || statusKehadiran.includes("Ikut")
                                 ? "text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full"
                                 : "text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full";
-
-                            // Jalankan Submit Form
-                            setTimeout(() => {
-                                document.getElementById('form-absen').submit();
-                            }, 1000);
+                        } 
+                        else if (labelStr === "unknown" || labelStr.toLowerCase().includes("unknown")) {
+                            isFaceRecognized = false; 
+                            loadingStatus.innerText = "Wajah Tidak Dikenal";
+                            loadingStatus.className = "text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full";
                         }
                     });
+                } else if (resizedDetections.length === 0 && !isFaceRecognized) {
+                    loadingStatus.innerText = "SCAN READY";
+                    loadingStatus.className = "text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full";
                 }
             }, 450);
         });
