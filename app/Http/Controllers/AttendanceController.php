@@ -74,11 +74,11 @@ class AttendanceController extends Controller
         // 5. Simpan ke Database (Termasuk Nama Pengguna)
         Attendance::create([
             'user_id'        => $userId,
-            'nama'           => $user->name, // Menyimpan nama lengkap user (misal: Zullia Angraini)
+            'nama'           => $user->name, 
             'tanggal'        => $now->toDateString(),
             'jam_masuk'      => $jamSekarang,
             'jenis_kegiatan' => $request->status_apel,
-            'status'         => $request->jenis_absen, // Akan menjadi 'Terlambat' jika validasi jam di atas terpenuhi
+            'status'         => $request->jenis_absen,
             'latitude'       => $request->latitude,
             'longitude'      => $request->longitude,
             'keterangan'     => 'Absen masuk mandiri via Face Recognition & GPS',
