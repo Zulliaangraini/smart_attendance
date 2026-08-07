@@ -117,7 +117,6 @@
                 <th>Jenis Kegiatan</th>
                 <th>Jam Masuk</th>
                 <th>Status</th>
-                <th>Keterangan</th>
             </tr>
         </thead>
         <tbody>
@@ -129,7 +128,6 @@
                 <td>{{ $row->jenis_kegiatan }}</td>
                 <td>{{ $row->jam_masuk }}</td>
                 <td>{{ $row->status }}</td>
-                <td>{{ $row->keterangan }}</td>
             </tr>
             @empty
             <tr>
