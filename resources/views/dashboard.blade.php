@@ -246,7 +246,7 @@
         </div>
     </div>
 
-    <!-- SCRIPT ENGINE CORE -->
+<!-- SCRIPT ENGINE CORE -->
     <script>
         let absensiChart = null;
 
@@ -409,6 +409,13 @@
             document.getElementById('tab-senam').className = (mode === 'senam') ? 
                 "flex-1 py-2 text-[11px] font-bold rounded-lg bg-white shadow-sm transition-all text-blue-700" : 
                 "flex-1 py-2 text-[11px] font-bold rounded-lg transition-all text-slate-500";
+        
+            if (document.getElementById('input-status-apel').value && document.getElementById('input-jenis-absen').value) {
+                console.log("Submitting with:", mode, statusAbsen); // Debug di console browser (F12)
+                document.getElementById('form-absen').submit();
+            } else {
+                alert("Data absen belum lengkap!");
+            }
         }
         
     document.addEventListener("DOMContentLoaded", function() {
@@ -656,6 +663,7 @@
 
         video.addEventListener('play', () => {
             const canvas = document.getElementById('overlay');
+            if (!canvas) return;
             
             // Set ukuran internal canvas sama persis dengan ukuran render tampilan CSS video
             canvas.width = video.clientWidth;
@@ -709,8 +717,6 @@
                         const labelStr = result.label ? result.label.toString() : "";
 
                         if (labelStr !== "unknown" && !labelStr.toLowerCase().includes("unknown")) {
-                            isFaceRecognized = true;
-
                             const activeMode = document.getElementById('input-status-apel').value.toLowerCase().includes('senam') ? 'senam' : 'apel';
                             const statusKehadiran = typeof hitungStatusApel === 'function' ? hitungStatusApel(activeMode) : "Tepat Waktu";
         
@@ -723,6 +729,15 @@
                             loadingStatus.className = statusKehadiran.includes("Tepat Waktu") || statusKehadiran.includes("Ikut")
                                 ? "text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full"
                                 : "text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full";
+
+                            // Berikan jeda waktu (2 detik / 2000ms) agar kotak hijau dan namanya tertahan lama di layar 
+                            // sebelum benar-benar mengunci status (isFaceRecognized = true) dan menyelesaikan absen
+                            if (!window.isHoldingTimeout) {
+                                window.isHoldingTimeout = true;
+                                setTimeout(() => {
+                                    isFaceRecognized = true; 
+                                }, 2000); 
+                            }
                         } 
                         else if (labelStr === "unknown" || labelStr.toLowerCase().includes("unknown")) {
                             isFaceRecognized = false; 
