@@ -119,12 +119,29 @@
                         <h3 class="text-xs font-bold text-slate-800 uppercase tracking-wider">LOG KEHADIRAN ANDA</h3>
                         
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] text-slate-500 font-bold bg-slate-100 px-2 py-0.5 rounded-md uppercase">
-                                Bulan {{ now()->translatedFormat('F') }}
-                            </span>
-                            <a href="{{ route('attendance.rekap') }}" target="_blank" class="text-[10px] font-bold bg-emerald-600 text-white px-2.5 py-1 rounded-md shadow-sm hover:bg-emerald-700 transition-colors">
-                                🖨️ Cetak
-                            </a>
+                            <select id="select-bulan" onchange="updateDataBulan()" class="bg-slate-100 text-xs font-semibold text-slate-700 border-none rounded-md px-2 py-1 focus:ring-0 cursor-pointer">
+                                <option value="1">Januari</option>
+                                <option value="2">Februari</option>
+                                <option value="3">Maret</option>
+                                <option value="4">April</option>
+                                <option value="5">Mei</option>
+                                <option value="6">Juni</option>
+                                <option value="7">Juli</option>
+                                <option value="8" selected>Agustus</option>
+                                <option value="9">September</option>
+                                <option value="10">Oktober</option>
+                                <option value="11">November</option>
+                                <option value="12">Desember</option>
+                            </select>
+                            
+                            @if(Auth::check() && Auth::user()->name === 'Zullia Angraini')
+                                <a href="{{ route('attendance.rekap') }}" target="_blank" class="inline-flex items-center text-[10px] font-bold bg-emerald-600 text-white px-2.5 py-1 rounded-md shadow-sm hover:bg-emerald-700 transition-colors">
+                                    <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"></path>
+                                    </svg>
+                                    Cetak
+                                </a>
+                            @endif
                         </div>
                     </div>
                     
@@ -246,7 +263,7 @@
         </div>
     </div>
 
-<!-- SCRIPT ENGINE CORE -->
+    <!-- SCRIPT ENGINE CORE -->
     <script>
         let absensiChart = null;
 
@@ -268,14 +285,14 @@
                 ]
             },
             bulanan: {
-                labels: ['Mei', 'Juni', 'Juli', 'Agst'],
+                labels: ['Mei', 'Juni', 'Juli', 'Agst', 'Sep', 'Okt', 'Nov', 'Des'],
                 hadir: [0, 0, {{ $riwayatAbsen->where('status', 'Tepat Waktu')->count() + $riwayatAbsen->where('status', 'Ikut Apel')->count() }}, 0],
                 terlambat: [0, 0, {{ $riwayatAbsen->where('status', 'Terlambat')->count() + $riwayatAbsen->where('status', 'Tidak Ikut Apel')->count() + $riwayatAbsen->filter(function($item) { return str_contains(strtolower($item->status), 'terlambat'); })->count() }}, 0],
                 alfa: [0, 0, {{ $riwayatAbsen->where('status', 'Alfa')->count() }}, 0],
                 sakit: [0, 0, {{ $riwayatAbsen->where('status', 'Sakit')->count() }}, 0]
             },
             tahunan: {
-                labels: ['2024', '2025', '2026'],
+                labels: ['2024', '2025', '2026', '2027'],
                 hadir: [0, 0, {{ $riwayatAbsen->where('status', 'Tepat Waktu')->count() + $riwayatAbsen->where('status', 'Ikut Apel')->count() }}],
                 terlambat: [0, 0, {{ $riwayatAbsen->where('status', 'Terlambat')->count() + $riwayatAbsen->where('status', 'Tidak Ikut Apel')->count() + $riwayatAbsen->filter(function($item) { return str_contains(strtolower($item->status), 'terlambat'); })->count() }}],
                 alfa: [0, 0, {{ $riwayatAbsen->where('status', 'Alfa')->count() }}],
@@ -299,7 +316,7 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    devicePixelRatio: 2,
+                    devicePixelRatio: 2, // <--- TAMBAHKAN BARIS INI
                     plugins: {
                         legend: { position: 'top', labels: { boxWidth: 8, font: { size: 8, weight: 'bold' } } }
                     },
@@ -346,50 +363,52 @@
         }
 
         function switchView(target) {
-            const views = ['home', 'riwayat', 'profil'];
-            views.forEach(v => {
-                const el = document.getElementById(`view-${v}`);
-                const nav = document.getElementById(`nav-${v}`);
-                if (v === target) {
-                    el.classList.remove('hidden');
-                    nav.classList.add('text-blue-600', 'font-bold');
-                    nav.classList.remove('text-slate-400', 'font-medium');
-                } else {
-                    el.classList.add('hidden');
-                    nav.classList.remove('text-blue-600', 'font-bold');
-                    nav.classList.add('text-slate-400', 'font-medium');
-                }
-            });
-        }
+                const views = ['home', 'riwayat', 'profil'];
+                views.forEach(v => {
+                    const el = document.getElementById(`view-${v}`);
+                    const nav = document.getElementById(`nav-${v}`);
+                    if (v === target) {
+                        el.classList.remove('hidden');
+                        nav.classList.add('text-blue-600', 'font-bold');
+                        nav.classList.remove('text-slate-400', 'font-medium');
+                    } else {
+                        el.classList.add('hidden');
+                        nav.classList.remove('text-blue-600', 'font-bold');
+                        nav.classList.add('text-slate-400', 'font-medium');
+                    }
+                });
+            }
 
         function cekJadwal(kegiatan, hariIni) {
-            if (kegiatan === 'Apel' && hariIni !== 'Monday') {
-                alert('Maaf, absen Apel hanya tersedia di hari Senin.');
-                return;
+                if (kegiatan === 'Apel' && hariIni !== 'Monday') {
+                    alert('Maaf, absen Apel hanya tersedia di hari Senin.');
+                    return;
+                }
+                if (kegiatan === 'Senam' && hariIni !== 'Wednesday') {
+                    alert('Maaf, absen Senam hanya tersedia di hari Rabu.');
+                    return;
+                }
+                pilihMode(kegiatan.toLowerCase());
             }
-            if (kegiatan === 'Senam' && hariIni !== 'Wednesday') {
-                alert('Maaf, absen Senam hanya tersedia di hari Rabu.');
-                return;
-            }
-            pilihMode(kegiatan.toLowerCase());
-        }
 
         function hitungStatusApel(mode) {
             const sekarang = new Date();
-            const hari = sekarang.getDay(); 
+            const hari = sekarang.getDay(); // 1 = Senin, 3 = Rabu
             const jam = sekarang.getHours();
             const menit = sekarang.getMinutes();
             const totalMenit = (jam * 60) + menit;
 
-            const batasApel = 8 * 60;   
-            const batasSenam = 9 * 60;  
+            // Batas Waktu
+            const batasApel = 8 * 60;   // 08:00 = 480 menit
+            const batasSenam = 9 * 60;  // 09:00 = 540 menit
 
             if (mode === 'apel') {
-                if (hari !== 1) return "Terlambat: Bukan hari Apel"; 
+                if (hari !== 1) return "Terlambat: Bukan hari Apel"; // Hanya Senin
                 return (totalMenit <= batasApel) ? "Tepat Waktu" : "Terlambat";
             } 
+            
             else if (mode === 'senam') {
-                if (hari !== 3) return "Terlambat: Bukan hari Senam"; 
+                if (hari !== 3) return "Terlambat: Bukan hari Senam"; // Hanya Rabu
                 return (totalMenit <= batasSenam) ? "Tepat Waktu" : "Terlambat";
             }
 
@@ -397,6 +416,9 @@
         }
 
         function pilihMode(mode) {
+            // SIMPAN PILIHAN KE MEMORI BROWSER AGAR TIDAK BERUBAH SENDIRI
+            localStorage.setItem('active_absen_mode', mode);
+
             document.getElementById('input-status-apel').value = (mode === 'senam') ? 'Senam' : 'Apel';
             
             let statusAbsen = hitungStatusApel(mode); 
@@ -409,18 +431,18 @@
             document.getElementById('tab-senam').className = (mode === 'senam') ? 
                 "flex-1 py-2 text-[11px] font-bold rounded-lg bg-white shadow-sm transition-all text-blue-700" : 
                 "flex-1 py-2 text-[11px] font-bold rounded-lg transition-all text-slate-500";
-        
-            if (document.getElementById('input-status-apel').value && document.getElementById('input-jenis-absen').value) {
-                console.log("Submitting with:", mode, statusAbsen); // Debug di console browser (F12)
-                document.getElementById('form-absen').submit();
-            } else {
-                alert("Data absen belum lengkap!");
-            }
         }
-        
+
     document.addEventListener("DOMContentLoaded", function() {
         switchView('home');
         initChart(); 
+
+        const modeTerakhir = localStorage.getItem('active_absen_mode');
+        if (modeTerakhir) {
+            pilihMode(modeTerakhir); // Set tombol sesuai yang terakhir diklik (Apel atau Senam)
+        } else {
+            pilihMode('apel'); // Default awal jika belum pernah klik apa pun
+        }
 
         const video = document.getElementById('webcam');
         const loadingStatus = document.getElementById('status-loading');
@@ -546,7 +568,7 @@
             });
         }
 
-        // Event listener saat tombol Absen Apel ditekan (dengan Jeda 10 Menit)
+        // Event listener saat tombol Absen Apel ditekan
         if (btnApel) {
             btnApel.addEventListener('click', function(e) {
                 e.preventDefault();
@@ -555,7 +577,7 @@
                 const keyWaktu = 'Apel';
                 const waktuTerakhir = localStorage.getItem(`last_absen_${keyWaktu}`);
                 const sekarang = new Date().getTime();
-                const batasJedaMs = 10 * 60 * 1000; // 10 Menit
+                const batasJedaMs = 10 * 60 * 1000;
 
                 if (waktuTerakhir && (sekarang - parseInt(waktuTerakhir) < batasJedaMs)) {
                     const sisaMenit = Math.ceil((batasJedaMs - (sekarang - parseInt(waktuTerakhir))) / (60 * 1000));
@@ -563,21 +585,20 @@
                     return;
                 }
 
+                // HANYA MENGUBAH MODE / TAMPILAN TOMBOL KE APEL
                 pilihMode('apel');
 
                 if (!isCameraActive) {
                     alert("Kamera sedang disiapkan, mohon tunggu sebentar.");
                     startVideo();
-                } else if (!isFaceRecognized) {
-                    alert("Wajah belum dikenali! Mohon posisikan wajah Anda di depan kamera sampai nama Anda terdeteksi.");
                 } else {
-                    localStorage.setItem(`last_absen_${keyWaktu}`, sekarang);
-                    if (formAbsen) formAbsen.submit();
+                    // Jangan langsung submit di sini, biarkan user melihat bahwa tombol Apel sedang aktif
+                    alert("Mode Absen Apel dipilih. Silakan arahkan wajah ke kamera.");
                 }
             });
         }
 
-        // Event listener saat tombol Absen Senam ditekan (dengan Jeda 10 Menit)
+        // Event listener saat tombol Absen Senam ditekan
         if (btnSenam) {
             btnSenam.addEventListener('click', function(e) {
                 e.preventDefault();
@@ -586,7 +607,7 @@
                 const keyWaktu = 'Senam';
                 const waktuTerakhir = localStorage.getItem(`last_absen_${keyWaktu}`);
                 const sekarang = new Date().getTime();
-                const batasJedaMs = 10 * 60 * 1000; // 10 Menit
+                const batasJedaMs = 10 * 60 * 1000;
 
                 if (waktuTerakhir && (sekarang - parseInt(waktuTerakhir) < batasJedaMs)) {
                     const sisaMenit = Math.ceil((batasJedaMs - (sekarang - parseInt(waktuTerakhir))) / (60 * 1000));
@@ -594,16 +615,15 @@
                     return;
                 }
 
+                // HANYA MENGUBAH MODE / TAMPILAN TOMBOL KE SENAM
                 pilihMode('senam');
 
                 if (!isCameraActive) {
                     alert("Kamera sedang disiapkan, mohon tunggu sebentar.");
                     startVideo();
-                } else if (!isFaceRecognized) {
-                    alert("Wajah belum dikenali! Mohon posisikan wajah Anda di depan kamera sampai nama Anda terdeteksi.");
                 } else {
-                    localStorage.setItem(`last_absen_${keyWaktu}`, sekarang);
-                    if (formAbsen) formAbsen.submit();
+                    // Jangan langsung submit di sini, biarkan user melihat bahwa tombol Senam sedang aktif
+                    alert("Mode Absen Senam dipilih. Silakan arahkan wajah ke kamera.");
                 }
             });
         }
@@ -725,6 +745,8 @@
                                 inputStatus.value = statusKehadiran;
                             }
 
+                            document.getElementById('input-status-wajah').value = 'terverifikasi';
+
                             loadingStatus.innerHTML = statusKehadiran;
                             loadingStatus.className = statusKehadiran.includes("Tepat Waktu") || statusKehadiran.includes("Ikut")
                                 ? "text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full"
@@ -735,7 +757,11 @@
                             if (!window.isHoldingTimeout) {
                                 window.isHoldingTimeout = true;
                                 setTimeout(() => {
-                                    isFaceRecognized = true; 
+                                    isFaceRecognized = true;
+                                    const formAbsenTarget = document.getElementById('form-absen');
+                                    if (formAbsenTarget) {
+                                        formAbsenTarget.submit();
+                                    }
                                 }, 2000); 
                             }
                         } 

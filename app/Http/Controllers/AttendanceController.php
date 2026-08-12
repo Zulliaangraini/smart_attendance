@@ -9,59 +9,132 @@ use Carbon\Carbon;
 
 class AttendanceController extends Controller 
 {
-
-    public function index()
+    public function index(Request $request)
     {
-        $riwayatAbsen = Attendance::where('user_id', Auth::id())->orderBy('tanggal', 'desc')->get();
+        $userId = Auth::id();
+        $tahunIni = date('Y'); // Tahun berjalan (2026)
+        
+        // AMBIL BULAN DARI REQUEST (DROPDOWN), jika tidak ada gunakan bulan saat ini
+        $bulanIni = $request->query('bulan', date('m')); 
 
-        $riwayatApel = Attendance::where('user_id', Auth::id())->where('jenis_kegiatan', 'Apel')->get();
-        $riwayatSenam = Attendance::where('user_id', Auth::id())->where('jenis_kegiatan', 'Senam')->get();
+        $riwayatAbsen = Attendance::where('user_id', $userId)->orderBy('tanggal', 'desc')->get();
+        $riwayatApel = Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Apel')->get();
+        $riwayatSenam = Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Senam')->get();
 
-        return view('dashboard', compact('riwayatAbsen', 'riwayatApel', 'riwayatSenam'));
+        // 1. Statistik Per Bulan (1 sampai 12)
+        $statistikApelPerBulan = [];
+        $statistikSenamPerBulan = [];
+
+        for ($bulan = 1; $bulan <= 12; $bulan++) {
+            $statistikApelPerBulan[$bulan] = [
+                'tepat_waktu' => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Apel')->whereYear('tanggal', $tahunIni)->whereMonth('tanggal', $bulan)->where('status', 'Tepat Waktu')->count(),
+                'terlambat'   => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Apel')->whereYear('tanggal', $tahunIni)->whereMonth('tanggal', $bulan)->where('status', 'Terlambat')->count(),
+                'tidak_absen' => 0, // Sesuaikan jika ada rumus target
+            ];
+
+            $statistikSenamPerBulan[$bulan] = [
+                'tepat_waktu' => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Senam')->whereYear('tanggal', $tahunIni)->whereMonth('tanggal', $bulan)->where('status', 'Tepat Waktu')->count(),
+                'terlambat'   => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Senam')->whereYear('tanggal', $tahunIni)->whereMonth('tanggal', $bulan)->where('status', 'Terlambat')->count(),
+                'tidak_absen' => 0,
+            ];
+        }
+
+        // 2. Statistik Per Minggu (Minggu 1 s.d 4 berdasarkan $bulanIni yang dipilih)
+        $statistikApelMingguan = [];
+        $statistikSenamMingguan = [];
+
+        for ($minggu = 1; $minggu <= 4; $minggu++) {
+            $tglMulai = Carbon::create($tahunIni, $bulanIni, 1)->addDays(($minggu - 1) * 7);
+            $tglSelesai = ($minggu == 4) ? Carbon::create($tahunIni, $bulanIni, 1)->endOfMonth() : (clone $tglMulai)->addDays(6);
+
+            $statistikApelMingguan[$minggu] = [
+                'tepat_waktu' => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Apel')->whereBetween('tanggal', [$tglMulai->toDateString(), $tglSelesai->toDateString()])->where('status', 'Tepat Waktu')->count(),
+                'terlambat'   => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Apel')->whereBetween('tanggal', [$tglMulai->toDateString(), $tglSelesai->toDateString()])->where('status', 'Terlambat')->count(),
+                'tidak_absen' => 0,
+            ];
+
+            $statistikSenamMingguan[$minggu] = [
+                'tepat_waktu' => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Senam')->whereBetween('tanggal', [$tglMulai->toDateString(), $tglSelesai->toDateString()])->where('status', 'Tepat Waktu')->count(),
+                'terlambat'   => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Senam')->whereBetween('tanggal', [$tglMulai->toDateString(), $tglSelesai->toDateString()])->where('status', 'Terlambat')->count(),
+                'tidak_absen' => 0,
+            ];
+        }
+
+        // 3. Statistik Per Tahun
+        $statistikApelTahunan = [];
+        $statistikSenamTahunan = [];
+        $daftarTahun = [$tahunIni - 2, $tahunIni - 1, $tahunIni]; 
+
+        foreach ($daftarTahun as $thn) {
+            $statistikApelTahunan[$thn] = [
+                'tepat_waktu' => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Apel')->whereYear('tanggal', $thn)->where('status', 'Tepat Waktu')->count(),
+                'terlambat'   => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Apel')->whereYear('tanggal', $thn)->where('status', 'Terlambat')->count(),
+                'tidak_absen' => 0,
+            ];
+
+            $statistikSenamTahunan[$thn] = [
+                'tepat_waktu' => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Senam')->whereYear('tanggal', $thn)->where('status', 'Tepat Waktu')->count(),
+                'terlambat'   => Attendance::where('user_id', $userId)->where('jenis_kegiatan', 'Senam')->whereYear('tanggal', $thn)->where('status', 'Terlambat')->count(),
+                'tidak_absen' => 0,
+            ];
+        }
+
+        return view('dashboard', compact(
+            'riwayatAbsen', 
+            'riwayatApel', 
+            'riwayatSenam', 
+            'statistikApelPerBulan', 
+            'statistikSenamPerBulan',
+            'statistikApelMingguan',
+            'statistikSenamMingguan',
+            'statistikApelTahunan',
+            'statistikSenamTahunan',
+            'bulanIni'
+        ));
     }
 
     public function store(Request $request)
     {
-        // 1. Validasi Input Dasar
         $request->validate([
-            'latitude'    => 'required|string',
-            'longitude'   => 'required|string',
-            'status_apel' => 'required|string', // Ini berisi 'Apel' atau 'Senam'
-            'jenis_absen' => 'required|string',
+            'latitude'     => 'required|string',
+            'longitude'    => 'required|string',
+            'status_apel'  => 'required|string', 
+            'jenis_absen'  => 'required|string',
+            'status_wajah' => 'required|in:terverifikasi', 
+        ], [
+            'status_wajah.in' => 'Wajah tidak dikenal atau tidak cocok dengan akun! Presensi ditolak.',
         ]);
 
         $now = Carbon::now('Asia/Jakarta');
-        $user = Auth::user(); // Mendapatkan data user yang sedang login
+        $user = Auth::user(); 
         $userId = $user->id;
-        $hariIni = $now->format('l'); // Mendapatkan nama hari (Monday, Wednesday, etc)
+        $hariIni = $now->format('l'); 
         $jamSekarang = $now->format('H:i:s');
+        
+        // Simpan ke variabel penampung status agar aman
+        $statusAbsen = $request->jenis_absen;
 
-        // 2. Validasi Jam Operasional (Senin - Jumat, 07:00 - 16:00)
         if ($now->isWeekend() || $jamSekarang < '07:00:00' || $jamSekarang > '16:00:00') {
             return redirect()->back()->withErrors(['message' => 'Absensi hanya dibuka Senin-Jumat pukul 07:00 - 16:00.']);
         }
 
-        // 3. Logika Jadwal Spesifik
         if ($request->status_apel === 'Apel') {
             if ($hariIni !== 'Monday') {
                 return redirect()->back()->withErrors(['message' => 'Hari ini bukan jadwal Apel (Hanya Senin).']);
             }
-            // Validasi keterlambatan Apel (batas 08:00)
             if ($jamSekarang > '08:00:00') {
-                $request->merge(['jenis_absen' => 'Terlambat']); 
+                $statusAbsen = 'Terlambat'; 
             }
         } 
         elseif ($request->status_apel === 'Senam') {
             if ($hariIni !== 'Wednesday') {
                 return redirect()->back()->withErrors(['message' => 'Hari ini bukan jadwal Senam (Hanya Rabu).']);
             }
-            // Validasi keterlambatan Senam (batas 09:00)
             if ($jamSekarang > '09:00:00') {
-                $request->merge(['jenis_absen' => 'Terlambat']);
+                $statusAbsen = 'Terlambat';
             }
         }
 
-        // 4. Cek Ganda Absen
         $sudahAbsen = Attendance::where('user_id', $userId)
             ->where('tanggal', $now->toDateString())
             ->where('jenis_kegiatan', $request->status_apel)
@@ -71,14 +144,13 @@ class AttendanceController extends Controller
             return redirect()->back()->withErrors(['message' => 'Anda sudah melakukan absensi ' . $request->status_apel . ' hari ini!']);
         }
 
-        // 5. Simpan ke Database (Termasuk Nama Pengguna)
         Attendance::create([
             'user_id'        => $userId,
             'nama'           => $user->name, 
             'tanggal'        => $now->toDateString(),
             'jam_masuk'      => $jamSekarang,
             'jenis_kegiatan' => $request->status_apel,
-            'status'         => $request->jenis_absen,
+            'status'         => $statusAbsen, // Menggunakan variabel penampung
             'latitude'       => $request->latitude,
             'longitude'      => $request->longitude,
             'keterangan'     => 'Absen masuk mandiri via Face Recognition & GPS',
@@ -89,10 +161,14 @@ class AttendanceController extends Controller
 
     public function rekap(Request $request)
     {
-        $bulan = $request->input('bulan'); // Format: '01', '02', dst.
-        $tahun = $request->input('tahun'); // Format: '2026', dst.
+        if (Auth::user()->name !== 'Zullia Angraini') {
+            abort(403, 'Akses ditolak. Halaman rekap global hanya untuk Admin.');
+        }
 
-        // Query untuk menyaring data berdasarkan bulan dan tahun tanpa mengubah data asli
+        $bulan = $request->input('bulan'); 
+        $tahun = $request->input('tahun'); 
+        $filter = $request->input('filter'); 
+
         $query = Attendance::query();
 
         if ($bulan) {
@@ -105,6 +181,6 @@ class AttendanceController extends Controller
 
         $dataRekap = $query->orderBy('tanggal', 'desc')->get();
 
-        return view('attendances.rekap', compact('dataRekap', 'bulan', 'tahun'));
+        return view('attendances.rekap', compact('dataRekap', 'bulan', 'tahun', 'filter'));
     }
 }
