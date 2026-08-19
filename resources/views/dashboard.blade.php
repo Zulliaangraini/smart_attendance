@@ -93,7 +93,7 @@
 
                         <div id="camera-container" class="relative mx-auto bg-black rounded-xl overflow-hidden w-full aspect-[3/4] max-w-[280px] shadow-inner border border-slate-200/60">
                             <video id="webcam" autoplay muted playsinline class="w-full h-full object-cover" style="transform: scaleX(-1);"></video>
-                            <canvas id="overlay" class="absolute top-0 left-0 w-full h-full pointer-events-none z-20" style="transform: scaleX(-1);"></canvas>
+                            <canvas id="overlay" class="absolute top-0 left-0 w-full h-full pointer-events-none z-20"></canvas>
                             
                             <div id="geo-time-blocker" class="hidden absolute inset-0 bg-slate-950/95 z-40 flex flex-col items-center justify-center p-5 text-center">
                                 <div id="blocker-icon-container" class="text-rose-500 mb-3 bg-rose-500/10 p-3 rounded-full"></div>
@@ -110,6 +110,7 @@
                         <input type="hidden" name="longitude" id="input-lng">
                         <input type="hidden" name="status_apel" id="input-status-apel">
                         <input type="hidden" name="jenis_absen" id="input-jenis-absen">
+                        <input type="hidden" name="status_wajah" id="input-status-wajah">
                     </form>
                 </div>
 
@@ -263,7 +264,7 @@
         </div>
     </div>
 
-    <!-- SCRIPT ENGINE CORE -->
+<!-- SCRIPT ENGINE CORE -->
     <script>
         let absensiChart = null;
 
@@ -681,11 +682,22 @@
             }
         }
 
+        // Ambil koordinat GPS otomatis saat halaman dimuat
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition((position) => {
+                const latInput = document.getElementById('latitude');
+                const lonInput = document.getElementById('longitude');
+                if (latInput) latInput.value = position.coords.latitude;
+                if (lonInput) lonInput.value = position.coords.longitude;
+            }, (error) => {
+                console.warn("GPS tidak aktif atau izin ditolak:", error);
+            });
+        }
+
         video.addEventListener('play', () => {
             const canvas = document.getElementById('overlay');
             if (!canvas) return;
             
-            // Set ukuran internal canvas sama persis dengan ukuran render tampilan CSS video
             canvas.width = video.clientWidth;
             canvas.height = video.clientHeight;
 
@@ -693,7 +705,6 @@
             faceapi.matchDimensions(canvas, displaySize);
 
             const intervalId = setInterval(async () => {
-                // Jika sudah absen atau wajah sudah dikenali, bersihkan canvas dan hentikan interval agar tidak nge-freeze
                 if (absenTembak || isFaceRecognized) {
                     const ctx = canvas.getContext('2d');
                     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -712,8 +723,6 @@
                     
                     results.forEach((result, i) => {
                         const rawBox = resizedDetections[i].detection.box;
-                        
-                        // Gunakan lebar wajah sebagai patokan ukuran agar bentuknya persegi sempurna
                         const size = rawBox.width * 2; 
 
                         const box = {
@@ -723,7 +732,6 @@
                             height: size 
                         };
 
-                        // Gambar kotak manual bentuk persegi
                         ctx.strokeStyle = '#4cd64a';
                         ctx.lineWidth = 3;
                         ctx.strokeRect(box.x, box.y, box.width, box.height);
@@ -734,38 +742,68 @@
                         ctx.font = '14px sans-serif';
                         ctx.fillText(result.toString(), box.x + 6, box.y - 7);
                         
-                        const labelStr = result.label ? result.label.toString() : "";
+                        const labelStr = result.toString(); 
 
-                        if (labelStr !== "unknown" && !labelStr.toLowerCase().includes("unknown")) {
-                            const activeMode = document.getElementById('input-status-apel').value.toLowerCase().includes('senam') ? 'senam' : 'apel';
-                            const statusKehadiran = typeof hitungStatusApel === 'function' ? hitungStatusApel(activeMode) : "Tepat Waktu";
-        
-                            const inputStatus = document.getElementById('input-jenis-absen');
-                            if (inputStatus) {
-                                inputStatus.value = statusKehadiran;
+                        if (labelStr && !labelStr.toLowerCase().includes("unknown")) {
+                            let statusKehadiran = "Tepat Waktu";
+                            try {
+                                const activeMode = document.getElementById('input-status-apel')?.value.toLowerCase().includes('senam') ? 'senam' : 'apel';
+                                if (typeof hitungStatusApel === 'function') {
+                                    statusKehadiran = hitungStatusApel(activeMode);
+                                }
+                            } catch (err) {
+                                console.log("Menggunakan default status kehadiran");
                             }
 
-                            document.getElementById('input-status-wajah').value = 'terverifikasi';
+                            // Masukkan data ke input form HTML
+                            const inputJenisAbsen = document.getElementById('input-jenis-absen');
+                            if (inputJenisAbsen) inputJenisAbsen.value = statusKehadiran;
+
+                            const inputWajah = document.getElementById('input-status-wajah');
+                            if (inputWajah) inputWajah.value = 'terverifikasi';
 
                             loadingStatus.innerHTML = statusKehadiran;
                             loadingStatus.className = statusKehadiran.includes("Tepat Waktu") || statusKehadiran.includes("Ikut")
                                 ? "text-[10px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full"
                                 : "text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full";
 
-                            // Berikan jeda waktu (2 detik / 2000ms) agar kotak hijau dan namanya tertahan lama di layar 
-                            // sebelum benar-benar mengunci status (isFaceRecognized = true) dan menyelesaikan absen
+                            // Kirim via fetch API dengan FormData agar lolos validasi Controller Laravel
                             if (!window.isHoldingTimeout) {
                                 window.isHoldingTimeout = true;
-                                setTimeout(() => {
+                                setTimeout(async () => {
                                     isFaceRecognized = true;
                                     const formAbsenTarget = document.getElementById('form-absen');
+                                    
                                     if (formAbsenTarget) {
-                                        formAbsenTarget.submit();
+                                        const formData = new FormData(formAbsenTarget);
+                                        try {
+                                            const response = await fetch(formAbsenTarget.action, {
+                                                method: 'POST',
+                                                body: formData,
+                                                headers: {
+                                                    'X-Requested-With': 'XMLHttpRequest'
+                                                }
+                                            });
+
+                                            if (response.ok) {
+                                                // Diperbaiki dari "/riwayat" menjadi "/dashboard" agar sesuai route web.php
+                                                alert("Absen Anda sudah dicatat!");
+                                                window.location.href = "/dashboard"; 
+                                            } else {
+                                                const errRes = await response.json();
+                                                console.error("Gagal menyimpan:", errRes);
+                                                alert("Gagal absen: " + (errRes.message || "Periksa kembali data Anda."));
+                                                window.isHoldingTimeout = false; // Reset agar bisa coba lagi jika gagal
+                                            }
+                                        } catch (error) {
+                                            console.error("Error submitting via fetch:", error);
+                                            formAbsenTarget.submit();
+                                        }
                                     }
                                 }, 2000); 
                             }
                         } 
-                        else if (labelStr === "unknown" || labelStr.toLowerCase().includes("unknown")) {
+                        else {
                             isFaceRecognized = false; 
                             loadingStatus.innerText = "Wajah Tidak Dikenal";
                             loadingStatus.className = "text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full";
